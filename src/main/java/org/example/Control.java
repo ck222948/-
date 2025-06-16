@@ -3,14 +3,13 @@ import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Pipeline;
 
 import javax.jms.JMSException;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.*;
 public class Control{
 
     // 新增：存储导航状态的旧值（初始设为-1确保首次触发）
-    private String lastNaViFinish = "-1";
+    public String lastNaViFinish = "-1";
     // ActiveMQ 连接配置
     private static final String BROKER_URL = "tcp://192.168.43.69:61616";
     private static final String CAR_QUEUE = "UpdateCar";
@@ -29,9 +28,9 @@ public class Control{
     // 新增：定时任务句柄用于停止
     public ScheduledFuture<?> statusCheckFuture;
     // 消息队列工具
-    private final TaskProducer carQueue;
-    private final TaskProducer naviQueue;
-    private final TaskProducer displayQueue;
+    private TaskProducer carQueue;
+    private TaskProducer naviQueue;
+    private TaskProducer displayQueue;
 
     // 线程池
     public static final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(5);
@@ -41,10 +40,13 @@ public class Control{
         this.carQueue = new TaskProducer(BROKER_URL, CAR_QUEUE);
         this.naviQueue = new TaskProducer(BROKER_URL, NAVI_QUEUE);
         this.displayQueue = new TaskProducer(BROKER_URL, DISPLAY_QUEUE);
-
-
-
     }
+public Control(TaskProducer carQueue, TaskProducer naviQueue, TaskProducer displayQueue)
+{
+    this.carQueue = carQueue;
+    this.naviQueue = naviQueue;
+    this.displayQueue = displayQueue;
+}
 
     /**
      * 检测系统状态并触发消息发送
@@ -97,7 +99,7 @@ public class Control{
     /**
      * 检测地图是否全为1（新增方法）
      */
-    private boolean checkMapAllOne() {
+    public boolean checkMapAllOne() {
         //-----使用bitmap操作------//
 
         long XTotalNumbers = Long.parseLong(RedisConnector.get("mapWidth"));
@@ -200,7 +202,7 @@ public class Control{
     /**
      * 优化后的处理小车消息队列方法
      */
-    private void handleCarMessages() {
+    public void handleCarMessages() {
         try {
             // 1. 使用线程池并行处理小车任务
             ExecutorService carExecutor = Executors.newFixedThreadPool(10); // 根据小车数量调整
@@ -257,7 +259,7 @@ public class Control{
     /**
      * 发送导航指令
      */
-    private void sendNaviCommand() {
+    public void sendNaviCommand() {
         try {
 
             NaviNumber=Integer.parseInt(RedisConnector.get("IsNaviOpen"));
@@ -280,11 +282,6 @@ public class Control{
             System.err.println("[导航器] 发送失败: " + e.getMessage());
         }
     }
-
-
-
-
-
 
 
     public static void main(String[] args) throws Exception {
@@ -369,4 +366,16 @@ public class Control{
         // 4. 关闭连接池（通常在应用退出时调用）
         RedisConnector.closePool();
     }*/
+
+    public void setCarQueue(TaskProducer carQueue) {
+        this.carQueue = carQueue;
+    }
+
+    public void setNaviQueue(TaskProducer naviQueue) {
+        this.naviQueue = naviQueue;
+    }
+
+    public void setDisplayQueue(TaskProducer displayQueue) {
+        this.displayQueue = displayQueue;
+    }
 }

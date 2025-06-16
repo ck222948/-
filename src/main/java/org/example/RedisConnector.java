@@ -11,30 +11,24 @@ import java.util.concurrent.TimeUnit;
 public class RedisConnector {
     private static JedisPool jedisPool;
     private static final int MAX_TOTAL = 128;      // 最大连接数
-
     private static final int MAX_IDLE = 32;        // 最大空闲连接
     private static final int TIMEOUT = 2000;       // 连接超时（毫秒）
-
     // 重连机制配置
-    private static final int RECONNECT_INTERVAL = 2000; // 重连间隔(毫秒)
+    private static final int RECONNECT_INTERVAL = 5000; // 重连间隔(毫秒)
     private static final int MAX_RETRY_TIMES = 5;       // 最大重试次数
     @Deprecated
     public static volatile boolean isRedisReconnecting = false;  // 不再使用，仅保留兼容性
-
     // 静态初始化连接池
     static {
         initPool("192.168.43.69", 6379, null);  // 默认连接配置
     }
-
     // 初始化连接池
     public static void initPool(String host, int port, String password) {
         JedisPoolConfig config = new JedisPoolConfig();
         config.setMaxTotal(MAX_TOTAL);
         config.setMaxIdle(MAX_IDLE);
         config.setTestOnBorrow(false); // 禁用借出时测试（提升性能）
-
         jedisPool = new JedisPool(config, host, port, TIMEOUT, password);
-
         // 测试连接池是否正常
         try (Jedis jedis = jedisPool.getResource()) {
             jedis.ping();  // 测试连接
